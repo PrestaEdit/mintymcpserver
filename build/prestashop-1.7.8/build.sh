@@ -11,6 +11,7 @@ ROOT=$(cd "$HERE/../.." && pwd)
 FINAL=${1:?usage: build.sh <output dir>}
 RECTOR=${RECTOR:-$ROOT/vendor/bin/rector}
 OUT=$(mktemp -d)
+chmod 755 "$OUT"  # mktemp creates it 0700, and cp -a below copies that mode to the output
 
 git -C "$ROOT" archive HEAD | tar -x -C "$OUT"
 # 1. What Rector cannot downgrade: enums, constants using them, throw expressions, 1.7.8 core differences.
