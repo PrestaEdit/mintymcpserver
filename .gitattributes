@@ -13,6 +13,7 @@
 /docker-compose.yml    export-ignore
 /tests/                export-ignore
 /bin/                  export-ignore
+/build/                export-ignore
 
 *.php  text eol=lf
 *.twig text eol=lf
