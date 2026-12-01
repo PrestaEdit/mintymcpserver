@@ -104,7 +104,7 @@ jobs:
         run: build/prestashop-1.7.8/ci/smoke.sh "$RUNNER_TEMP/mintymcpserver"
       - name: Zip
         run: cd "$RUNNER_TEMP" && zip -qr mintymcpserver-ps178.zip mintymcpserver
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: mintymcpserver-ps178
           path: ${{ runner.temp }}/mintymcpserver-ps178.zip
