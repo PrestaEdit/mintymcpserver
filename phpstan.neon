@@ -5,7 +5,8 @@
 #
 #   _PS_ROOT_DIR_=/path/to/prestashop vendor/bin/phpstan analyse --memory-limit=-1
 #
-# CI (.github/workflows/ci.yml) runs it in a PrestaShop Flashlight image.
+# CI (.github/workflows/ci.yml) runs it in PrestaShop Flashlight images, on 9.0 and on 8.x
+# (phpstan-ps8.neon adds the PrestaShop 8 ignores).
 
 includes:
   - vendor/prestashop/php-dev-tools/phpstan/ps-module-extension.neon
@@ -24,3 +25,13 @@ parameters:
       - '*/index.php'
 
   treatPhpDocTypesAsCertain: false
+
+  # The module runs on PrestaShop 8 and 9: the base class of the back-office controllers and
+  # the PrestaShop 8 access annotations are aliases picked at load time.
+  bootstrapFiles:
+    - classes/Controller/Admin/Compat/BaseAdminController.php
+    - classes/Controller/Admin/Compat/LegacyAdminSecurity.php
+    - classes/Controller/Admin/Compat/LegacyDemoRestricted.php
+
+  # Version checks are "always true" on one core and "always false" on the other; CI analyses both.
+  reportUnmatchedIgnoredErrors: false

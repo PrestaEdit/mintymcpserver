@@ -43,7 +43,7 @@ class MintyMcpServer extends Module
         $this->author = 'Mintfull Agency';
         $this->need_instance = 0;
         $this->bootstrap = true;
-        $this->ps_versions_compliancy = ['min' => '9.0.0', 'max' => _PS_VERSION_];
+        $this->ps_versions_compliancy = ['min' => '8.1.0', 'max' => _PS_VERSION_];
 
         parent::__construct();
 

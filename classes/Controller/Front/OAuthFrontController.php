@@ -34,6 +34,18 @@ abstract class OAuthFrontController extends \ModuleFrontController
         $this->display_footer = false;
     }
 
+    /**
+     * Plain translated text, as on PrestaShop 9. PrestaShop 8 HTML-escapes the result of
+     * Controller::trans(), so a text passed to a template (which escapes it again) would show
+     * entities such as "&gt;".
+     *
+     * @param array<int|string, mixed> $parameters
+     */
+    protected function trans($id, array $parameters = [], $domain = null, $locale = null)
+    {
+        return \Context::getContext()->getTranslator()->trans($id, $parameters, $domain, $locale);
+    }
+
     public function init(): void
     {
         OutputGuard::start();

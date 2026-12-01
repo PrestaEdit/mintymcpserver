@@ -4,7 +4,7 @@
 
 ## How to test
 
-<!-- Steps on a PrestaShop 9 shop: back-office screen, MCP tool call, expected result. -->
+<!-- Steps on a PrestaShop 8.1+ or 9 shop: back-office screen, MCP tool call, expected result. -->
 
 ## Checklist
 

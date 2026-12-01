@@ -8,10 +8,11 @@ use Mintfull\MintyMcpServer\Admin\AssetVersions;
 use Mintfull\MintyMcpServer\Catalog\Images\DroppedImageStore;
 use Mintfull\MintyMcpServer\Catalog\Images\ImagePreparer;
 use Mintfull\MintyMcpServer\Catalog\Images\PhotoRejected;
+use Mintfull\MintyMcpServer\Controller\Admin\Compat\LegacyAdminSecurity;
+use Mintfull\MintyMcpServer\Controller\Admin\Compat\LegacyDemoRestricted;
 use Mintfull\MintyMcpServer\Log\ModuleLogger;
 use Mintfull\MintyMcpServer\Security\Capability;
 use Mintfull\MintyMcpServer\Security\EmployeePermissionChecker;
-use PrestaShopBundle\Controller\Admin\PrestaShopAdminController;
 use PrestaShopBundle\Security\Attribute\AdminSecurity;
 use PrestaShopBundle\Security\Attribute\DemoRestricted;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -31,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Every URL of this controller carries the back-office _token (PrestaShop router, checked by
  * TokenizedUrlsListener); the uploads and deletions also carry a CSRF token of their own.
  */
-final class PhotosAdminController extends PrestaShopAdminController
+final class PhotosAdminController extends AbstractAdminController
 {
     // Before the browser shrinks them; a browser that cannot sends the photo as it is.
     public const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
@@ -48,6 +49,11 @@ final class PhotosAdminController extends PrestaShopAdminController
     ) {
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     */
     #[AdminSecurity("is_granted('read', request.get('_legacy_controller'))")]
     public function indexAction(): Response
     {
@@ -78,6 +84,12 @@ final class PhotosAdminController extends PrestaShopAdminController
         ]);
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     * @LegacyDemoRestricted(redirectRoute="mintymcpserver_photos")
+     */
     #[AdminSecurity("is_granted('read', request.get('_legacy_controller'))")]
     #[DemoRestricted(redirectRoute: 'mintymcpserver_photos')]
     public function uploadAction(Request $request): JsonResponse
@@ -114,6 +126,11 @@ final class PhotosAdminController extends PrestaShopAdminController
         return new JsonResponse(['image' => $this->present($row)]);
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     */
     #[AdminSecurity("is_granted('read', request.get('_legacy_controller'))")]
     public function previewAction(int $imageId): Response
     {
@@ -130,6 +147,12 @@ final class PhotosAdminController extends PrestaShopAdminController
         return $response;
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     * @LegacyDemoRestricted(redirectRoute="mintymcpserver_photos")
+     */
     #[AdminSecurity("is_granted('read', request.get('_legacy_controller'))")]
     #[DemoRestricted(redirectRoute: 'mintymcpserver_photos')]
     public function deleteAction(Request $request, int $imageId): JsonResponse
@@ -212,7 +235,7 @@ final class PhotosAdminController extends PrestaShopAdminController
      */
     private function currentShopId(): ?int
     {
-        $shopContext = $this->getShopContext();
+        $shopContext = $this->adminShopContext();
         if ($shopContext->isSingleShopContext()) {
             $idShop = $shopContext->getId();
         } elseif (!\Shop::isFeatureActive()) {
@@ -230,8 +253,7 @@ final class PhotosAdminController extends PrestaShopAdminController
             return $this->employee;
         }
 
-        $contextEmployee = $this->getEmployeeContext()->getEmployee();
-        $employee = new \Employee(null === $contextEmployee ? 0 : $contextEmployee->getId());
+        $employee = new \Employee($this->contextEmployeeId());
         if (!\Validate::isLoadedObject($employee)) {
             throw $this->createAccessDeniedException();
         }

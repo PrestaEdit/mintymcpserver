@@ -19,9 +19,13 @@ final class PsrLoggerBridge extends AbstractLogger
     }
 
     /**
+     * $message is left untyped to match both psr/log 1 (PrestaShop 8, no types) and
+     * psr/log 3 (PrestaShop 9, string|\Stringable).
+     *
+     * @param string|\Stringable $message
      * @param array<mixed> $context
      */
-    public function log($level, string|\Stringable $message, array $context = []): void
+    public function log($level, $message, array $context = []): void
     {
         $text = (string) $message;
         match ($level) {

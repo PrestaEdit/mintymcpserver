@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minty MCP Server documentation</title>
-<meta name="description" content="Documentation of the PrestaShop 9 module Minty MCP Server (mintymcpserver) by Mintfull Agency: connecting Claude to a shop, rights, history and undo, settings, extension, full reference of the MCP tools.">
+<meta name="description" content="Documentation of the PrestaShop 8.1+ and 9 module Minty MCP Server (mintymcpserver) by Mintfull Agency: connecting Claude to a shop, rights, history and undo, settings, extension, full reference of the MCP tools.">
 <meta name="author" content="Mintfull Agency">
 <meta name="color-scheme" content="light dark">
 <!-- json-ld:start -->
@@ -20,13 +20,13 @@
    "softwareVersion": "1.2.2",
    "applicationCategory": "BusinessApplication",
    "applicationSubCategory": "PrestaShop module",
-   "operatingSystem": "PrestaShop 9.0 to 9.2, PHP 8.1+",
+   "operatingSystem": "PrestaShop 8.1 to 9.2, PHP 8.1+",
    "author": {
     "@type": "Organization",
     "name": "Mintfull Agency",
     "url": "https://mintfull.agency"
    },
-   "description": "PrestaShop 9 module that runs an MCP server inside the shop, so that Claude (claude.ai, Claude Desktop, Claude Code) can read and change the shop. Login with OAuth 2.1 or personal access keys; rights bounded by the PrestaShop profile of the employee; audit log; change history with undo; extension hooks for other modules.",
+   "description": "PrestaShop 8.1+ and 9 module that runs an MCP server inside the shop, so that Claude (claude.ai, Claude Desktop, Claude Code) can read and change the shop. Login with OAuth 2.1 or personal access keys; rights bounded by the PrestaShop profile of the employee; audit log; change history with undo; extension hooks for other modules.",
    "featureList": [
     "188 MCP tools, plus 3 compact mode tools",
     "OAuth 2.1 with PKCE, dynamic client registration, optional e-mail code",
@@ -236,10 +236,10 @@ footer.site { margin: var(--spacing-xxl) 0 var(--spacing-xl); padding-top: var(-
 <div class="page">
 <header class="site">
   <h1>Minty MCP Server</h1>
-  <p class="lead">Minty MCP Server (technical name <code>mintymcpserver</code>) is a PrestaShop 9 module published by Mintfull Agency. It runs an MCP (Model Context Protocol) server inside the shop that lets Claude (claude.ai on the web, desktop and mobile, Claude Desktop, Claude Code) read and change the shop on behalf of a back-office employee, never beyond the rights of their PrestaShop profile.</p>
+  <p class="lead">Minty MCP Server (technical name <code>mintymcpserver</code>) is a PrestaShop 8.1+ and 9 module published by Mintfull Agency. It runs an MCP (Model Context Protocol) server inside the shop that lets Claude (claude.ai on the web, desktop and mobile, Claude Desktop, Claude Code) read and change the shop on behalf of a back-office employee, never beyond the rights of their PrestaShop profile.</p>
   <ul class="facts" aria-label="Key facts">
     <li>Version 1.2.2</li>
-    <li>PrestaShop 9.0 to 9.2</li>
+    <li>PrestaShop 8.1 to 9.2</li>
     <li>PHP 8.1 or later</li>
     <li>OAuth 2.1 login or access key</li>
     <li>Audit log and history with undo</li>
@@ -467,7 +467,7 @@ footer.site { margin: var(--spacing-xxl) 0 var(--spacing-xl); padding-top: var(-
 <section id="requirements" aria-labelledby="requirements-title">
 <h3 id="requirements-title">Requirements</h3>
 <ul>
-  <li>PrestaShop 9.0 or later (<code>ps_versions_compliancy</code> min <code>9.0.0</code>), tested on 9.2.0.</li>
+  <li>PrestaShop 8.1 or later (<code>ps_versions_compliancy</code> min <code>8.1.0</code>), tested on 8.2.9, 9.0.0 and 9.2.0.</li>
   <li>PHP 8.1 or later.</li>
   <li>MySQL 8 or MariaDB 10.4 or later.</li>
   <li>HTTPS in production: the token travels in the <code>Authorization</code> header.</li>
@@ -870,7 +870,7 @@ python3 bin/build-tool-catalog.py   # regenerates the tool catalog of this page<
 <section id="tool-reference" aria-labelledby="tool-reference-title">
 <h2 id="tool-reference-title">Tool reference</h2>
 <!-- tool-counts:start -->
-<p class="counts">The module declares <strong>188 tools</strong>: 167 always offered, 18 only if the PrettyBlocks module is active, 3 only on PrestaShop 9.0 and 9.1. On top of them come the 3 compact mode tools. 86 tools read, 102 write; 36 accept <code>dry_run</code>; the writes of 77 tools are recorded in the history. The module also offers 7 prompts. A connection only sees the tools its rights allow.</p>
+<p class="counts">The module declares <strong>188 tools</strong>: 167 always offered, 18 only if the PrettyBlocks module is active, 3 only on PrestaShop 8.1 to 9.1. On top of them come the 3 compact mode tools. 86 tools read, 102 write; 36 accept <code>dry_run</code>; the writes of 77 tools are recorded in the history. The module also offers 7 prompts. A connection only sees the tools its rights allow.</p>
 <!-- tool-counts:end -->
 <p>How to read the columns:</p>
 <ul>
@@ -1062,9 +1062,9 @@ python3 bin/build-tool-catalog.py   # regenerates the tool catalog of this page<
 <tr id="tool-order_generate_invoice"><th scope="row"><code>order_generate_invoice</code></th><td>Generates the invoice of an order that has none; the invoice number is final.</td><td><code>orders.update</code></td><td>write</td><td>no</td><td>no</td></tr>
 <tr id="tool-order_set_invoice_note"><th scope="row"><code>order_set_invoice_note</code></th><td>Writes or clears the note printed on the PDF invoice.</td><td><code>orders.update</code></td><td>write</td><td>no</td><td>no</td></tr>
 <tr id="tool-order_resend_status_email"><th scope="row"><code>order_resend_status_email</code></th><td>Sends the customer the e-mail of the current status of the order again; every call sends an e-mail.</td><td><code>orders.update</code></td><td>write</td><td>no</td><td>no</td></tr>
-<tr id="tool-order_add_product"><th scope="row"><code>order_add_product</code></th><td>Adds a product to an order not shipped yet; stock and totals follow. <em>(PrestaShop 9.0 and 9.1 only)</em></td><td><code>orders.update</code></td><td>write</td><td>no</td><td>no</td></tr>
-<tr id="tool-order_update_product"><th scope="row"><code>order_update_product</code></th><td>Changes the quantity, the unit price or the invoice of an order line not delivered yet. <em>(PrestaShop 9.0 and 9.1 only)</em></td><td><code>orders.update</code></td><td>write, destructive</td><td>no</td><td>no</td></tr>
-<tr id="tool-order_delete_product"><th scope="row"><code>order_delete_product</code></th><td>Removes a line from an order not delivered yet, without credit slip or voucher; the last line cannot be removed. <em>(PrestaShop 9.0 and 9.1 only)</em></td><td><code>orders.update</code>, <code>orders.delete</code></td><td>write, destructive</td><td>yes</td><td>no</td></tr>
+<tr id="tool-order_add_product"><th scope="row"><code>order_add_product</code></th><td>Adds a product to an order not shipped yet; stock and totals follow. <em>(PrestaShop 8.1 to 9.1 only)</em></td><td><code>orders.update</code></td><td>write</td><td>no</td><td>no</td></tr>
+<tr id="tool-order_update_product"><th scope="row"><code>order_update_product</code></th><td>Changes the quantity, the unit price or the invoice of an order line not delivered yet. <em>(PrestaShop 8.1 to 9.1 only)</em></td><td><code>orders.update</code></td><td>write, destructive</td><td>no</td><td>no</td></tr>
+<tr id="tool-order_delete_product"><th scope="row"><code>order_delete_product</code></th><td>Removes a line from an order not delivered yet, without credit slip or voucher; the last line cannot be removed. <em>(PrestaShop 8.1 to 9.1 only)</em></td><td><code>orders.update</code>, <code>orders.delete</code></td><td>write, destructive</td><td>yes</td><td>no</td></tr>
 </tbody></table></div>
 </section>
 <section id="tools-refunds" aria-labelledby="tools-refunds-title">
@@ -1235,7 +1235,7 @@ python3 bin/build-tool-catalog.py   # regenerates the tool catalog of this page<
   <li>The product type only switches between standard and virtual. Switching to or from combinations or pack, or turning a virtual product that has a downloadable file back into a standard one, is done in the back office, as is uploading that file.</li>
   <li>PrestaShop stores no order for tags or related products: the first tag a theme reads is the one <code>product_get</code> returns. Related products from another shop, invisible from the connection's shop, are kept when the list is replaced.</li>
   <li>A product that carries an ecotax in another shop is switched to virtual from the back office ("All shops" context).</li>
-  <li>Order product lines (<code>order_add_product</code>, <code>order_update_product</code>, <code>order_delete_product</code>) are only offered on PrestaShop 9.0 and 9.1; on 9.2 and later, they are edited in the back office.</li>
+  <li>Order product lines (<code>order_add_product</code>, <code>order_update_product</code>, <code>order_delete_product</code>) are only offered on PrestaShop 8.1 to 9.1; on 9.2 and later, they are edited in the back office.</li>
   <li>Main menu items cannot be removed over MCP yet.</li>
   <li>Invoice and credit slip PDFs are not returned: open them from the back office.</li>
   <li><code>category_delete</code>, <code>product_delete</code> and deleting a brand, a supplier or an attribute value trigger the core's clean-up of cart rule conditions (<code>CartRule::cleanProductRuleIntegrity()</code>); the last three report it and require rights on the shops of the affected cart rules.</li>

@@ -4,6 +4,7 @@
 /.gitignore            export-ignore
 /.php-cs-fixer.php     export-ignore
 /phpstan.neon          export-ignore
+/phpstan-ps8.neon      export-ignore
 /.github/              export-ignore
 /CONTRIBUTING.md       export-ignore
 /SECURITY.md           export-ignore
@@ -12,6 +13,7 @@
 /docker-compose.yml    export-ignore
 /tests/                export-ignore
 /bin/                  export-ignore
+/build/                export-ignore
 
 *.php  text eol=lf
 *.twig text eol=lf

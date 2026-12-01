@@ -1,0 +1,11 @@
+# PHPStan on PrestaShop 8: phpstan.neon, plus what only exists on PrestaShop 9.
+#
+#   _PS_ROOT_DIR_=/path/to/prestashop-8 vendor/bin/phpstan analyse -c phpstan-ps8.neon --memory-limit=-1
+
+includes:
+  - phpstan.neon
+
+parameters:
+  ignoreErrors:
+    # PrestaShop 9 access attributes; PrestaShop 8 reads the @AdminSecurity / @DemoRestricted annotations next to them.
+    - '#^Attribute class PrestaShopBundle\\Security\\Attribute\\(AdminSecurity|DemoRestricted) does not exist\.$#'

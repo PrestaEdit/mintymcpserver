@@ -23,7 +23,7 @@ Every pull request must pass:
 ```bash
 composer lint      # PHP CS Fixer (PSR-12, strict types)
 composer test      # PHPUnit
-composer phpstan   # needs _PS_ROOT_DIR_=<path to a PrestaShop 9 install>
+composer phpstan   # needs _PS_ROOT_DIR_=<path to a PrestaShop 9 install>; on PrestaShop 8: composer phpstan -- -c phpstan-ps8.neon
 python3 bin/build-tool-catalog.py --check
 ```
 

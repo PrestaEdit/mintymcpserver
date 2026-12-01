@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Mintfull\MintyMcpServer\CatalogStructure;
 
+use Mintfull\MintyMcpServer\Support\CoreFeatures;
+
 /**
  * Reads product features ("caractéristiques") and their values, on one shop.
  */
@@ -75,23 +77,25 @@ class FeatureRepository extends SqlReader
      */
     public function values(int $idFeature, int $idShop, int $idLang, bool $withCustom, int $limit, int $offset): array
     {
+        // PrestaShop 8 has no position on feature values: they come in the order of their ids.
+        $positions = CoreFeatures::featureValuePositions();
         $rows = $this->rows(
-            'SELECT fv.`id_feature_value`, fvl.`value`, fv.`custom`, fv.`position`,'
+            'SELECT fv.`id_feature_value`, fvl.`value`, fv.`custom`, ' . ($positions ? 'fv.`position`' : '0 AS `position`') . ','
             . ' (SELECT COUNT(DISTINCT fp.`id_product`) FROM ' . self::table('feature_product') . ' fp INNER JOIN ' . self::table('product_shop') . ' ps'
             . ' ON ps.`id_product` = fp.`id_product` AND ps.`id_shop` = ' . $idShop . ' WHERE fp.`id_feature_value` = fv.`id_feature_value`) AS products_count'
             . ' FROM ' . self::table('feature_value') . ' fv'
             . ' LEFT JOIN ' . self::table('feature_value_lang') . ' fvl ON fvl.`id_feature_value` = fv.`id_feature_value` AND fvl.`id_lang` = ' . $idLang
             . ' WHERE fv.`id_feature` = ' . $idFeature . ($withCustom ? '' : ' AND fv.`custom` = 0')
-            . ' ORDER BY fv.`custom` ASC, fv.`position` ASC, fv.`id_feature_value` ASC LIMIT ' . $offset . ', ' . $limit
+            . ' ORDER BY fv.`custom` ASC, ' . ($positions ? 'fv.`position` ASC, ' : '') . 'fv.`id_feature_value` ASC LIMIT ' . $offset . ', ' . $limit
         );
 
-        return array_map(static fn (array $row): array => [
+        return array_map(static fn (array $row, int $index): array => [
             'id_feature_value' => (int) $row['id_feature_value'],
             'value' => (string) $row['value'],
             'custom' => (bool) $row['custom'],
-            'position' => (int) $row['position'] + 1,
+            'position' => $positions ? (int) $row['position'] + 1 : $offset + $index + 1,
             'products_count' => (int) $row['products_count'],
-        ], $rows);
+        ], $rows, array_keys($rows));
     }
 
     public function valuesCount(int $idFeature, bool $withCustom): int
@@ -116,7 +120,7 @@ class FeatureRepository extends SqlReader
      */
     public function value(int $idValue): ?array
     {
-        $row = $this->row('SELECT `id_feature_value`, `id_feature`, `custom`, `position` FROM ' . self::table('feature_value') . ' WHERE `id_feature_value` = ' . $idValue);
+        $row = $this->row('SELECT `id_feature_value`, `id_feature`, `custom`, ' . (CoreFeatures::featureValuePositions() ? '`position`' : '0 AS `position`') . ' FROM ' . self::table('feature_value') . ' WHERE `id_feature_value` = ' . $idValue);
 
         return null === $row ? null : [
             'id_feature_value' => (int) $row['id_feature_value'],
@@ -216,7 +220,7 @@ class FeatureRepository extends SqlReader
     public function valueOrder(int $idFeature): array
     {
         $ids = $this->ids(
-            'SELECT `id_feature_value` FROM ' . self::table('feature_value') . ' WHERE `id_feature` = ' . $idFeature . ' AND `custom` = 0 ORDER BY `position`, `id_feature_value`',
+            'SELECT `id_feature_value` FROM ' . self::table('feature_value') . ' WHERE `id_feature` = ' . $idFeature . ' AND `custom` = 0 ORDER BY ' . (CoreFeatures::featureValuePositions() ? '`position`, ' : '') . '`id_feature_value`',
             'id_feature_value'
         );
 

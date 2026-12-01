@@ -1,6 +1,6 @@
 {
     "name": "mintfull/mintymcpserver",
-    "description": "PrestaShop 9 module: standalone MCP server for Claude Desktop and Claude Code, with personal tokens bounded by the employee's PrestaShop permissions.",
+    "description": "PrestaShop 8.1+ and 9 module: standalone MCP server for Claude Desktop and Claude Code, with personal tokens bounded by the employee's PrestaShop permissions.",
     "type": "prestashop-module",
     "license": "MIT",
     "authors": [
@@ -52,7 +52,7 @@
         "build": "bin/build-zip.sh"
     },
     "scripts-descriptions": {
-        "phpstan": "Static analysis. Needs _PS_ROOT_DIR_=<path to a PrestaShop 9 install>.",
+        "phpstan": "Static analysis. Needs _PS_ROOT_DIR_=<path to a PrestaShop 9 install> (PrestaShop 8: add -c phpstan-ps8.neon).",
         "build-vendor": "Rebuild the production vendor/ that is committed (no dev dependencies).",
         "build": "Distributable zip of the committed HEAD for back-office upload."
     },

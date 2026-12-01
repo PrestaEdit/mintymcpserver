@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manual run from the Actions tab (any branch).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,7 +18,8 @@ concurrency:
 # (tests/stubs.php covers the few core classes it touches).
 # phpstan needs the core: it runs in a PrestaShop Flashlight image and points
 # prestashop/php-dev-tools at it through _PS_ROOT_DIR_.
-# PrestaShop 9.0.0 + PHP 8.1 is the floor the module declares.
+# PrestaShop 8.1.0 + PHP 8.1 is the floor the module declares; 9.0.0 is the floor of the
+# PrestaShop 9 code paths. Each PrestaShop 8 run uses phpstan-ps8.neon.
 
 jobs:
   lint:
@@ -53,6 +56,17 @@ jobs:
 
   phpstan:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: 9.0.0-8.1-nginx
+            config: phpstan.neon
+          - image: 8.2.9-8.1-nginx
+            config: phpstan-ps8.neon
+          - image: 8.1.0-8.1-nginx
+            config: phpstan-ps8.neon
+    name: phpstan (PrestaShop ${{ matrix.image }})
     steps:
       - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
@@ -65,5 +79,32 @@ jobs:
       - name: PHPStan
         run: |
           docker run --rm --entrypoint "" -v "$PWD":/module -w /module -e _PS_ROOT_DIR_=/var/www/html \
-            prestashop/prestashop-flashlight:9.0.0-8.1-nginx \
-            vendor/bin/phpstan analyse --memory-limit=-1 --no-progress
+            prestashop/prestashop-flashlight:${{ matrix.image }} \
+            vendor/bin/phpstan analyse -c ${{ matrix.config }} --memory-limit=-1 --no-progress
+
+  # PrestaShop 1.7.8 variant (PHP 7.4), built from the same sources by build/prestashop-1.7.8/:
+  # build, PHP 7.4 syntax, install on a 1.7.8.11 shop, back office boot and MCP smoke test.
+  # The zip is kept as an artifact.
+  prestashop-178:
+    name: PrestaShop 1.7.8 build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: composer:v2
+      - name: Install Rector
+        run: |
+          mkdir -p "$RUNNER_TEMP/rector"
+          composer -d "$RUNNER_TEMP/rector" require --no-interaction --no-progress rector/rector:2.9.2
+      - name: Build
+        run: RECTOR="$RUNNER_TEMP/rector/vendor/bin/rector" build/prestashop-1.7.8/build.sh "$RUNNER_TEMP/mintymcpserver"
+      - name: Install and smoke test on PrestaShop 1.7.8.11
+        run: build/prestashop-1.7.8/ci/smoke.sh "$RUNNER_TEMP/mintymcpserver"
+      - name: Zip
+        run: cd "$RUNNER_TEMP" && zip -qr mintymcpserver-ps178.zip mintymcpserver
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mintymcpserver-ps178
+          path: ${{ runner.temp }}/mintymcpserver-ps178.zip

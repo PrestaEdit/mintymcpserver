@@ -76,7 +76,10 @@ class ModuleSwitcher
     public function switch(string $name, bool $active, array $shopIds): void
     {
         $module = $this->load($name);
-        $throughCore = !$active || $module->has(ModuleOverrideChecker::class);
+        // Module::has() (PrestaShop 9) tells whether the core checks overrides on enable. Without it
+        // (PrestaShop 8), a module with overrides is left to the back office.
+        // @phpstan-ignore function.alreadyNarrowedType, class.notFound (has() is PrestaShop 9; the checker class is not in 8.1.0)
+        $throughCore = !$active || (method_exists($module, 'has') && $module->has(ModuleOverrideChecker::class));
         if (!$throughCore && [] !== (array) $module->getOverrides()) {
             throw new ConflictException(
                 sprintf('The module %s overrides core classes: its overrides can only be checked and installed from the back office.', $name),

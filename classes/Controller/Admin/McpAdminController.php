@@ -11,6 +11,8 @@ use Mintfull\MintyMcpServer\Admin\ReturnRoute;
 use Mintfull\MintyMcpServer\Admin\RightsSummary;
 use Mintfull\MintyMcpServer\Admin\SensitiveRight;
 use Mintfull\MintyMcpServer\Config\ModuleSettings;
+use Mintfull\MintyMcpServer\Controller\Admin\Compat\LegacyAdminSecurity;
+use Mintfull\MintyMcpServer\Controller\Admin\Compat\LegacyDemoRestricted;
 use Mintfull\MintyMcpServer\Dto\AuditEntry;
 use Mintfull\MintyMcpServer\Dto\IssuedToken;
 use Mintfull\MintyMcpServer\Dto\Token;
@@ -33,7 +35,6 @@ use Mintfull\MintyMcpServer\Security\RightCatalog;
 use Mintfull\MintyMcpServer\Security\RightInterface;
 use Mintfull\MintyMcpServer\Service\TokenIssuer;
 use Mintfull\MintyMcpServer\Translation\TranslationGuidelines;
-use PrestaShopBundle\Controller\Admin\PrestaShopAdminController;
 use PrestaShopBundle\Security\Attribute\AdminSecurity;
 use PrestaShopBundle\Security\Attribute\DemoRestricted;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -46,7 +47,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Access to the page itself follows the "MCP for Claude" tab permissions. On top of that,
  * an employee only sees and manages their own tokens; super admins see every token.
  */
-class McpAdminController extends PrestaShopAdminController
+class McpAdminController extends AbstractAdminController
 {
     private const DOMAIN = 'Modules.Mintymcpserver.Admin';
     private const CSRF_ID = 'mintymcpserver';
@@ -70,6 +71,11 @@ class McpAdminController extends PrestaShopAdminController
     ) {
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     */
     #[AdminSecurity("is_granted('read', request.get('_legacy_controller'))")]
     public function tokensAction(Request $request): Response
     {
@@ -118,6 +124,11 @@ class McpAdminController extends PrestaShopAdminController
         ]));
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('create', request.get('_legacy_controller'))", redirectRoute="mintymcpserver_tokens")
+     */
     #[AdminSecurity("is_granted('create', request.get('_legacy_controller'))", redirectRoute: 'mintymcpserver_tokens')]
     public function createTokenAction(Request $request): Response
     {
@@ -148,7 +159,7 @@ class McpAdminController extends PrestaShopAdminController
             $scopes = isset($presets[$preset])
                 // A preset grants what it contains AND what this employee may grant, nothing more.
                 ? RightCatalog::ids(RightCatalog::intersect($presets[$preset], RightCatalog::resolve($grantable)))
-                : array_values(array_filter($request->request->all('scopes'), 'is_string'));
+                : array_values(array_filter(self::arrayInput($request->request, 'scopes'), 'is_string'));
             $values = [
                 'name' => (string) $request->request->get('name', ''),
                 'preset' => $preset,
@@ -185,6 +196,11 @@ class McpAdminController extends PrestaShopAdminController
         ]));
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('delete', request.get('_legacy_controller'))", redirectRoute="mintymcpserver_tokens")
+     */
     #[AdminSecurity("is_granted('delete', request.get('_legacy_controller'))", redirectRoute: 'mintymcpserver_tokens')]
     public function revokeTokenAction(Request $request, int $tokenId): RedirectResponse
     {
@@ -212,6 +228,11 @@ class McpAdminController extends PrestaShopAdminController
         return $this->redirectToRoute('mintymcpserver_tokens');
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     */
     #[AdminSecurity("is_granted('read', request.get('_legacy_controller'))")]
     public function logsAction(Request $request): Response
     {
@@ -270,6 +291,11 @@ class McpAdminController extends PrestaShopAdminController
     /**
      * Translation guidelines of the shop (style, glossary, terms never translated), read by Claude
      * through shop_get_context before it translates or writes texts.
+     *
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     * @LegacyDemoRestricted(redirectRoute="mintymcpserver_translation")
      */
     #[AdminSecurity("is_granted('read', request.get('_legacy_controller'))")]
     #[DemoRestricted(redirectRoute: 'mintymcpserver_translation')]
@@ -278,7 +304,7 @@ class McpAdminController extends PrestaShopAdminController
         $employee = $this->currentEmployee();
         $multistore = \Shop::isFeatureActive();
         // "All shops" context: the texts every shop without its own inherits. Writing them needs authority on every shop.
-        $allShopsContext = $multistore && $this->getShopContext()->isAllShopContext();
+        $allShopsContext = $multistore && $this->adminShopContext()->isAllShopContext();
         $idShop = $allShopsContext ? TranslationGuidelines::ALL_SHOPS : $this->currentShopId();
         if (null === $idShop || ($allShopsContext && !$this->managesEveryShop($employee))) {
             return $this->renderShopSelectionRequired();
@@ -350,6 +376,11 @@ class McpAdminController extends PrestaShopAdminController
         ]));
     }
 
+    /**
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('update', request.get('_legacy_controller'))", redirectRoute="mintymcpserver_tokens")
+     */
     #[AdminSecurity("is_granted('update', request.get('_legacy_controller'))", redirectRoute: 'mintymcpserver_tokens')]
     public function settingsAction(Request $request): Response
     {
@@ -402,11 +433,11 @@ class McpAdminController extends PrestaShopAdminController
             $catalog = RightCatalog::shared();
             $presets = $catalog->presets();
             $capabilities = array_merge(
-                RightCatalog::onlyBuiltIn($presets[$preset] ?? $catalog->fromValues($request->request->all('capabilities'))),
-                RightCatalog::onlyExtensions($catalog->fromValues($request->request->all('extension_rights')))
+                RightCatalog::onlyBuiltIn($presets[$preset] ?? $catalog->fromValues(self::arrayInput($request->request, 'capabilities'))),
+                RightCatalog::onlyExtensions($catalog->fromValues(self::arrayInput($request->request, 'extension_rights')))
             );
 
-            $shopContext = $this->getShopContext();
+            $shopContext = $this->adminShopContext();
             $saved = $this->settings->saveTrustedProxies($proxies);
             $saved = $this->settings->saveOAuth(
                 $request->request->getBoolean('oauth_enabled'),
@@ -421,7 +452,7 @@ class McpAdminController extends PrestaShopAdminController
                 \Shop::isFeatureActive() ? $shopContext->getShopGroupId() : null,
                 \Shop::isFeatureActive() ? $idShop : null
             ) && $saved;
-            $saved = $this->saveProfileAccess(array_map('intval', $request->request->all('profiles'))) && $saved;
+            $saved = $this->saveProfileAccess(array_map('intval', self::arrayInput($request->request, 'profiles'))) && $saved;
             $saved = $this->settings->saveCompactToolList(
                 $request->request->getBoolean('compact_tools'),
                 \Shop::isFeatureActive() ? $shopContext->getShopGroupId() : null,
@@ -497,6 +528,10 @@ class McpAdminController extends PrestaShopAdminController
      * Sends the login code e-mail, with a sample code, to the super administrator who asks, so that
      * a broken mail setup shows here and not on the login page. Only to their own address, once a
      * minute, logged in the audit log.
+     *
+     * PrestaShop 8 access checks (PrestaShop 9 reads the attributes below).
+     *
+     * @LegacyAdminSecurity("is_granted('update', request.get('_legacy_controller'))", redirectRoute="mintymcpserver_tokens")
      */
     #[AdminSecurity("is_granted('update', request.get('_legacy_controller'))", redirectRoute: 'mintymcpserver_tokens')]
     public function testEmailAction(Request $request): Response
@@ -803,7 +838,7 @@ class McpAdminController extends PrestaShopAdminController
             }
         }
 
-        $shopContext = $this->getShopContext();
+        $shopContext = $this->adminShopContext();
         $saved = $this->settings->saveLoginPage(
             $state,
             \Shop::isFeatureActive() ? $shopContext->getShopGroupId() : null,
@@ -924,8 +959,7 @@ class McpAdminController extends PrestaShopAdminController
             return $this->employee;
         }
 
-        $contextEmployee = $this->getEmployeeContext()->getEmployee();
-        $employee = new \Employee(null === $contextEmployee ? 0 : $contextEmployee->getId());
+        $employee = new \Employee($this->contextEmployeeId());
         if (!\Validate::isLoadedObject($employee)) {
             throw $this->createAccessDeniedException();
         }
@@ -938,7 +972,7 @@ class McpAdminController extends PrestaShopAdminController
      */
     private function currentShopId(): ?int
     {
-        $shopContext = $this->getShopContext();
+        $shopContext = $this->adminShopContext();
         if ($shopContext->isSingleShopContext()) {
             $idShop = $shopContext->getId();
         } elseif (!\Shop::isFeatureActive()) {

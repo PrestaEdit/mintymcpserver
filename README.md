@@ -1,13 +1,13 @@
 # Minty MCP Server
 
-> A PrestaShop 9 module that turns your shop into an MCP server: Claude (web, desktop, mobile) and Claude Code read and update the shop on behalf of a back-office employee, never beyond that employee's PrestaShop permissions.
+> A PrestaShop 8.1+ and 9 module that turns your shop into an MCP server: Claude (web, desktop, mobile) and Claude Code read and update the shop on behalf of a back-office employee, never beyond that employee's PrestaShop permissions.
 
-Minty MCP Server (`mintymcpserver`) is a standalone module for PrestaShop 9.0 to 9.2 (PHP 8.1+), published by Mintfull Agency under the MIT license. Employees connect Claude with their back-office account through OAuth 2.1, or with a personal access key. Every call is checked against three layers of rights, written to an audit log, and most writes are kept in a change history so they can be undone. Other modules can add their own tools, prompts and rights through two hooks.
+Minty MCP Server (`mintymcpserver`) is a standalone module for PrestaShop 8.1 to 9.2 (PHP 8.1+), published by Mintfull Agency under the MIT license. Employees connect Claude with their back-office account through OAuth 2.1, or with a personal access key. Every call is checked against three layers of rights, written to an audit log, and most writes are kept in a change history so they can be undone. Other modules can add their own tools, prompts and rights through two hooks.
 
 **Full documentation** (merchants, administrators, developers, reference of every tool): [`docs/index.html`](docs/index.html), a self-contained page to open in a browser. Extension guide: [`docs/EXTENDING.md`](docs/EXTENDING.md).
 
 <!-- tool-counts:start -->
-188 MCP tools declared (167 always offered, 18 with PrettyBlocks, 3 on PrestaShop 9.0 and 9.1 only, so 185 on a PrestaShop 9.2 shop with PrettyBlocks), plus 3 compact mode tools and 7 prompts. 86 read, 102 write, 36 accept `dry_run`, 77 record their writes in the history.
+188 MCP tools declared (167 always offered, 18 with PrettyBlocks, 3 on PrestaShop 8.1 to 9.1 only, so 185 on a PrestaShop 9.2 shop with PrettyBlocks), plus 3 compact mode tools and 7 prompts. 86 read, 102 write, 36 accept `dry_run`, 77 record their writes in the history.
 <!-- tool-counts:end -->
 
 ## Features
@@ -25,8 +25,8 @@ Minty MCP Server (`mintymcpserver`) is a standalone module for PrestaShop 9.0 to
 
 ## Requirements
 
-- PrestaShop 9.0 or later (`ps_versions_compliancy` min `9.0.0`, tested up to 9.2)
-- PHP 8.1+
+- PrestaShop 8.1 or later (`ps_versions_compliancy` min `8.1.0`), tested on 8.2.9, 9.0.0 and up to 9.2
+- PHP 8.1+ (on PrestaShop 8, the 8.1 and 8.2 releases run on PHP 8.1)
 - MySQL 8 or MariaDB 10.4+
 - HTTPS in production (tokens travel in the `Authorization` header)
 - Friendly URLs enabled (needed by the OAuth routes)
@@ -170,23 +170,35 @@ cp .env.example .env          # fill in the passwords and admin e-mail
 docker compose up -d          # then open http://localhost:8395/admin-dev
 ```
 
+To try the module on PrestaShop 8, set `PS_IMAGE_TAG` (for example `PS_IMAGE_TAG=8.2.1-apache` in `.env`) on a fresh database volume.
+
 Tooling:
 
 ```bash
 composer install       # dev dependencies
 composer test          # PHPUnit
 composer lint          # PHP CS Fixer (dry run); composer lint:fix to apply
-composer phpstan       # PHPStan level 5, needs _PS_ROOT_DIR_ pointing to a PrestaShop 9 install
+composer phpstan       # PHPStan level 5, needs _PS_ROOT_DIR_ pointing to a PrestaShop 9 install (PrestaShop 8: composer phpstan -- -c phpstan-ps8.neon)
 composer build-vendor  # before committing: rebuild the production-only vendor/
 composer build         # distributable zip of HEAD
 ```
 
-PHPStan needs a PrestaShop installation. Running it against the lowest supported version catches use of newer core APIs:
+PHPStan needs a PrestaShop installation. Running it against the lowest supported versions catches use of newer core APIs (the CI runs 8.1.0, 8.2.9 and 9.0.0):
 
 ```bash
 docker run --rm --entrypoint "" -v "$PWD":/module -w /module -e _PS_ROOT_DIR_=/var/www/html \
   prestashop/prestashop-flashlight:9.0.0-8.1-nginx vendor/bin/phpstan analyse --memory-limit=-1
+docker run --rm --entrypoint "" -v "$PWD":/module -w /module -e _PS_ROOT_DIR_=/var/www/html \
+  prestashop/prestashop-flashlight:8.1.0-8.1-nginx vendor/bin/phpstan analyse -c phpstan-ps8.neon --memory-limit=-1
 ```
+
+### PrestaShop 8 and 9
+
+The module runs on both from one code base. What differs is kept in a few places:
+
+- `classes/Controller/Admin/AbstractAdminController.php` and `Compat/`: the back-office controllers extend `PrestaShopAdminController` (9) or `FrameworkBundleAdminController` (8). Access checks are declared twice on every action: `#[AdminSecurity]` / `#[DemoRestricted]` attributes (read by PrestaShop 9) and `@LegacyAdminSecurity` / `@LegacyDemoRestricted` annotations (read by PrestaShop 8, no-op on 9). Use `$this->trans($id, $parameters, $domain)`, `adminShopContext()`, `contextEmployeeId()` and `arrayInput()` rather than the PrestaShop 9 context services or `ParameterBag::all($key)` (Symfony 4.4 on PrestaShop 8).
+- `classes/Support/CoreFeatures.php`: checks for core features that depend on the version (feature value positions).
+- Core services built by hand (`Catalog/Images/ThumbnailGenerator.php`, `Order/CoreOrderCommands.php`) follow the constructors of both versions; `Order/PsrLoggerBridge.php` fits `psr/log` 1 (8) and 3 (9).
 
 The `vendor/` autoloader is an optimized classmap: after adding, renaming or removing a class, run `composer build-vendor` again.
 
@@ -208,7 +220,9 @@ Continuous integration (GitHub Actions) runs the syntax check, the `vendor/` fre
 - The product type only switches between standard and virtual; switching to or from combinations or packs is done in the back office.
 - Main menu items cannot be removed through MCP yet.
 - Invoice and credit slip PDFs are not returned.
-- Order line tools (`order_add_product`, `order_update_product`, `order_delete_product`) are only offered on PrestaShop 9.0 and 9.1.
+- Order line tools (`order_add_product`, `order_update_product`, `order_delete_product`) are only offered on PrestaShop 8.1 to 9.1.
+- On PrestaShop 8, predefined feature values have no position: they are listed in the order they were created, and `feature_value_create` / `feature_value_update` refuse a `position`.
+- On PrestaShop 8, enabling a module that overrides core classes is left to the back office (`module_set_active` refuses it).
 - Configuration changes made by extension modules are only recorded in the history from PrestaShop 9.2.1.
 - A call touching more than 500 objects, or a write affecting several shops at once, is listed in the history but cannot be undone automatically.
 

@@ -8,9 +8,6 @@ use Db;
 use Hook;
 use Image;
 use ImageType;
-use PrestaShop\PrestaShop\Adapter\Configuration as ConfigurationAdapter;
-use PrestaShop\PrestaShop\Adapter\Image\ImageGenerator;
-use PrestaShop\PrestaShop\Core\Image\ImageFormatConfiguration;
 use PrestaShopLogger;
 use Product;
 
@@ -315,9 +312,8 @@ class ProductImageAttacher
             }
             chmod($path . '.jpg', 0644);
             $this->linkToCombinations($idImage, $combinationIds);
-            $generator = new ImageGenerator(new ImageFormatConfiguration(new ConfigurationAdapter()));
             $types = array_map(static fn (array $type): ImageType => new ImageType((int) $type['id_image_type']), ImageType::getImagesTypes('products') ?: []);
-            $generator->generateImagesByTypes($path . '.jpg', $types, $idImage);
+            (new ThumbnailGenerator())->generate($path . '.jpg', array_values($types), $idImage);
         } catch (\Throwable $e) {
             // Image::delete() also removes the files already written.
             $image->id_shop_list = $this->shopsOfImage($idImage);

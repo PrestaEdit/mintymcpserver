@@ -53,7 +53,7 @@ AVAILABILITY = {
 AVAILABILITY_LABELS = {
     'always': 'always',
     'prettyblocks': 'if PrettyBlocks is active',
-    'prestashop_9.0_9.1': 'PrestaShop 9.0 and 9.1 only',
+    'prestashop_9.0_9.1': 'PrestaShop 8.1 to 9.1 only',
     'compact_mode': 'compact mode only',
 }
 
@@ -474,9 +474,9 @@ def json_ld(c: dict[str, int], version: str) -> str:
                 'softwareVersion': version,
                 'applicationCategory': 'BusinessApplication',
                 'applicationSubCategory': 'PrestaShop module',
-                'operatingSystem': 'PrestaShop 9.0 to 9.2, PHP 8.1+',
+                'operatingSystem': 'PrestaShop 8.1 to 9.2, PHP 8.1+',
                 'author': {'@type': 'Organization', 'name': 'Mintfull Agency', 'url': 'https://mintfull.agency'},
-                'description': ('PrestaShop 9 module that runs an MCP server inside the shop, so that Claude (claude.ai, Claude Desktop, '
+                'description': ('PrestaShop 8.1+ and 9 module that runs an MCP server inside the shop, so that Claude (claude.ai, Claude Desktop, '
                                 'Claude Code) can read and change the shop. Login with OAuth 2.1 or personal access keys; rights bounded '
                                 'by the PrestaShop profile of the employee; audit log; change history with undo; extension hooks for other modules.'),
                 'featureList': [
@@ -506,7 +506,7 @@ def json_ld(c: dict[str, int], version: str) -> str:
 def counts_html(c: dict[str, int], prompt_count: int) -> str:
     return (f'<p class="counts">The module declares <strong>{c["total_regular"]} tools</strong>: '
             f'{c["always"]} always offered, {c["prettyblocks"]} only if the PrettyBlocks module is active, '
-            f'{c["prestashop_9.0_9.1"]} only on PrestaShop 9.0 and 9.1. On top of them come the {c["compact_mode"]} compact mode tools. '
+            f'{c["prestashop_9.0_9.1"]} only on PrestaShop 8.1 to 9.1. On top of them come the {c["compact_mode"]} compact mode tools. '
             f'{c["read_only"]} tools read, {c["write"]} write; {c["dry_run"]} accept <code>dry_run</code>; '
             f'the writes of {c["recorded_in_history"]} tools are recorded in the history. '
             f'The module also offers {prompt_count} prompts. '
@@ -516,7 +516,7 @@ def counts_html(c: dict[str, int], prompt_count: int) -> str:
 def counts_markdown(c: dict[str, int], prompt_count: int) -> str:
     on_92 = c['always'] + c['prettyblocks']
     return (f'{c["total_regular"]} MCP tools declared ({c["always"]} always offered, {c["prettyblocks"]} with PrettyBlocks, '
-            f'{c["prestashop_9.0_9.1"]} on PrestaShop 9.0 and 9.1 only, so {on_92} on a PrestaShop 9.2 shop with PrettyBlocks), '
+            f'{c["prestashop_9.0_9.1"]} on PrestaShop 8.1 to 9.1 only, so {on_92} on a PrestaShop 9.2 shop with PrettyBlocks), '
             f'plus {c["compact_mode"]} compact mode tools and {prompt_count} prompts. '
             f'{c["read_only"]} read, {c["write"]} write, {c["dry_run"]} accept `dry_run`, '
             f'{c["recorded_in_history"]} record their writes in the history.')
